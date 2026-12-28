@@ -35,28 +35,57 @@ if url:
             cisti_tekst = dohvati_tekst(url)
             
             if cisti_tekst:
-                escaped_text = cisti_tekst.replace("`", "\\`").replace("$", "\\$")
-                copy_button_html = f"""
-                <button onclick="kopirajTekst()" id="copyBtn" style="
-                    width: 100%; padding: 14px; font-size: 16px; font-weight: bold;
-                    background-color: #28a745; color: white; border: none;
-                    border-radius: 8px; cursor: pointer; margin-bottom: 10px;">
-                    📋 Kopiraj cijeli tekst
-                </button>
+                # Escape znakova za siguran prikaz unutar HTML/JS-a
+                escaped_js = cisti_tekst.replace("\\", "\\\\").replace("`", "\\`").replace("$", "\\$")
+                escaped_html = (
+                    cisti_tekst.replace("&", "&amp;")
+                    .replace("<", "&lt;")
+                    .replace(">", "&gt;")
+                    .replace("\n", "<br>")
+                )
+
+                html_kod = f"""
+                <div style="font-family: sans-serif;">
+                    <button onclick="kopirajIOtvori()" id="copyBtn" style="
+                        width: 100%; padding: 14px; font-size: 16px; font-weight: bold;
+                        background-color: #28a745; color: white; border: none;
+                        border-radius: 8px; cursor: pointer;">
+                        📋 Kopiraj cijeli tekst i otvori za čitanje
+                    </button>
+
+                    <div id="tekstContainer" style="
+                        display: none;
+                        margin-top: 20px;
+                        padding: 16px;
+                        background-color: #f8f9fa;
+                        color: #111;
+                        border-radius: 8px;
+                        border: 1px solid #ddd;
+                        font-size: 17px;
+                        line-height: 1.65;">
+                        {escaped_html}
+                    </div>
+                </div>
+
                 <script>
-                function kopirajTekst() {{
-                    const tekst = `{escaped_text}`;
+                function kopirajIOtvori() {{
+                    const tekst = `{escaped_js}`;
                     navigator.clipboard.writeText(tekst).then(() => {{
                         const btn = document.getElementById('copyBtn');
                         btn.innerText = '✅ Kopirano u međuspremnik!';
                         btn.style.backgroundColor = '#555';
+                        
+                        // Otvara tekst ispod gumba
+                        document.getElementById('tekstContainer').style.display = 'block';
                     }});
                 }}
                 </script>
                 """
-                components.html(copy_button_html, height=65)
+                # Dinamička visina kako bi cijeli otvoreni tekst bio vidljiv bez rezanja
+                broj_redaka = cisti_tekst.count("\n") + (len(cisti_tekst) // 65)
+                visina = max(120, broj_redaka * 28 + 150)
                 
-                st.code(cisti_tekst, language=None)
+                components.html(html_kod, height=visina, scrolling=True)
             else:
                 st.warning("Nije moguće pronaći glavni tekst članka. Stranica možda učitava tekst isključivo putem JavaScripta.")
                 
